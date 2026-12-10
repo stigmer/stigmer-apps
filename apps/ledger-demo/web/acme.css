@@ -328,6 +328,74 @@ body {
   color: var(--acme-ink);
 }
 
+/* The star QR code: small in the drawer, the whole screen on a tap, for someone across the table to scan. */
+.acme-star {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.acme-star > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.acme-star a {
+  color: var(--acme-ink);
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.acme-star span {
+  color: var(--acme-muted);
+  font-size: 12px;
+}
+
+.acme-star-qr {
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--acme-rule);
+  border-radius: 6px;
+  background: #fff;
+  cursor: zoom-in;
+}
+
+.acme-star-qr img {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+
+.acme-star-big {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  border: 0;
+  background: #fff;
+  color: #111113;
+  font: inherit;
+  cursor: zoom-out;
+}
+
+.acme-star-big strong {
+  font-size: 28px;
+}
+
+.acme-star-big img {
+  width: min(78vw, 64vh);
+  height: min(78vw, 64vh);
+}
+
+.acme-star-big-url {
+  font: 600 24px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 /* A touch screen has no Alt+D: this button opens the drawer there, and a laptop never shows it. */
 .acme-presenter-open {
   display: none;
