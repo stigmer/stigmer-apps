@@ -47,7 +47,6 @@ export const api = {
   },
   switchTo: (personId: string) => call<unknown>("/api/switch", post({ personId })),
   signOut: () => call<unknown>("/api/sign-out", post({})),
-  token: () => call<{ accessToken: string; expiresAt: string }>("/api/token"),
   ledger: () => call<BooksView>("/api/ledger"),
   rememberConversation: (sessionId: string) => call<unknown>("/api/conversations", post({ sessionId })),
   conversations: () => call<Record<string, string>>("/api/presenter/conversations"),
