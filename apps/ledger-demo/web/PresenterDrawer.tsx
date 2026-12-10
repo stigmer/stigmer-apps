@@ -6,6 +6,10 @@
  *
  * It also adds Stigmer to Acme Books or takes it out (the page opens without it), and resets the
  * quarter between showings, which takes Stigmer out too so the next viewer starts from Acme alone.
+ *
+ * A phone or an iPad has no Alt+D, so on a touch screen a small Presenter button opens it instead; a
+ * laptop never shows that button, so the room's screen stays Acme's. The drawer ends on the links a
+ * presenter reaches for while explaining Stigmer: its console, its source and its site.
  */
 import { useEffect, useState } from "react";
 import type { Stigmer } from "@stigmer/client";
@@ -57,7 +61,13 @@ export function PresenterDrawer({
     });
   }, [open, personId, config.people, me?.customer.slug]);
 
-  if (!open) return null;
+  if (!open) {
+    return (
+      <button type="button" className="acme-button acme-presenter-open" onClick={() => setOpen(true)}>
+        Presenter
+      </button>
+    );
+  }
 
   const ask = async () => {
     if (!target) return;
@@ -125,6 +135,20 @@ export function PresenterDrawer({
       >
         Start the quarter over (takes Stigmer out too)
       </button>
+      <hr />
+      <nav className="acme-drawer-links" aria-label="Stigmer links">
+        {config.consoleUrl && (
+          <a href={config.consoleUrl} target="_blank" rel="noopener noreferrer">
+            {new URL(config.consoleUrl).host}
+          </a>
+        )}
+        <a href="https://github.com/stigmer/stigmer" target="_blank" rel="noopener noreferrer">
+          github.com/stigmer/stigmer
+        </a>
+        <a href="https://stigmer.ai/" target="_blank" rel="noopener noreferrer">
+          stigmer.ai
+        </a>
+      </nav>
     </div>
   );
 }

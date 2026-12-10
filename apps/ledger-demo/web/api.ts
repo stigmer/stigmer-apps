@@ -14,6 +14,8 @@ export interface PersonEntry {
 
 export interface AppConfig {
   readonly stigmerUrl: string;
+  /** The Stigmer console's address, or null when the server does not know it. */
+  readonly consoleUrl: string | null;
   readonly agent: { readonly org: string; readonly slug: string };
   readonly people: readonly PersonEntry[];
 }

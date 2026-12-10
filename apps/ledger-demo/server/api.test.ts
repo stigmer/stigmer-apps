@@ -126,7 +126,8 @@ describe("Acme's /api for a signed-in person", () => {
   });
 
   it("names the Agent by Acme's organization and lists every person with their customer", async () => {
-    const config = (await (await fetch(`${base}/api/config`)).json()) as { agent: unknown; people: { id: string; customer: { slug: string } }[] };
+    const config = (await (await fetch(`${base}/api/config`)).json()) as { consoleUrl: unknown; agent: unknown; people: { id: string; customer: { slug: string } }[] };
+    expect(config.consoleUrl).toBeNull();
     expect(config.agent).toEqual({ org: "acme-books", slug: "variance-reporter" });
     expect(config.people.map((p) => [p.id, p.customer.slug])).toEqual([
       ["usr-dana", "northwind-books"],
