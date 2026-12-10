@@ -284,7 +284,10 @@ body {
   position: fixed;
   left: 20px;
   bottom: 20px;
-  width: 420px;
+  width: min(420px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 16px;
   background: var(--acme-surface);
   border: 1px solid var(--acme-strong-rule);
@@ -311,6 +314,33 @@ body {
   background: var(--acme-bg);
   border: 1px solid var(--acme-rule);
   border-radius: 6px;
+}
+
+/* The presenter's links: the Stigmer console, its source and its site, each in a tab of its own. */
+.acme-drawer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.acme-drawer-links a {
+  color: var(--acme-ink);
+}
+
+/* A touch screen has no Alt+D: this button opens the drawer there, and a laptop never shows it. */
+.acme-presenter-open {
+  display: none;
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 10;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .acme-presenter-open {
+    display: inline-flex;
+  }
 }
 
 .acme-drawer hr {
@@ -448,8 +478,11 @@ body {
   position: fixed;
   top: 76px;
   right: 20px;
-  width: 400px;
+  width: 580px;
   max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 14px 16px;
   background: var(--acme-surface);
   border: 1px solid var(--acme-ink);
@@ -467,10 +500,19 @@ body {
   margin: 8px 0;
   color: var(--acme-muted);
 }
+.acme-added-source {
+  margin: 10px 0 0;
+  color: var(--acme-muted);
+}
+
+.acme-added-source a {
+  color: var(--acme-ink);
+}
+
 .acme-added pre {
   margin: 0;
   padding: 10px 12px;
-  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   background: var(--acme-ink);
   color: var(--acme-surface);
   border-radius: 6px;
@@ -493,5 +535,36 @@ body {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* A phone: the bar wraps instead of widening the page past the screen (which pushed the presenter's
+   button off it), the made-up sections give way, and the Assistant, when open, takes the whole width. */
+@media (max-width: 600px) {
+  .acme-bar {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    height: auto;
+    padding: 8px 12px;
+  }
+  .acme-brand {
+    flex: 1;
+  }
+  .acme-nav {
+    display: none;
+  }
+  .acme-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acme-main:not(.is-assistant-closed) .acme-ledger {
+    display: none;
+  }
+  .acme-ledger {
+    padding: 16px 12px 32px;
+  }
+  .acme-added {
+    left: 12px;
+    right: 12px;
+    width: auto;
   }
 }

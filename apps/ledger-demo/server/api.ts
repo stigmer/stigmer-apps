@@ -28,6 +28,8 @@ export interface MintedToken {
 export interface ApiDeps {
   readonly books: Books;
   readonly stigmerUrl: string;
+  /** The Stigmer console's address, which the presenter's drawer links to; none leaves the link out. */
+  readonly consoleUrl?: string;
   readonly sessions: Sessions;
   /** Whether the session cookie is marked Secure: true wherever the page is served over https. */
   readonly secureCookies: boolean;
@@ -81,6 +83,7 @@ export function apiHandler(deps: ApiDeps): (req: IncomingMessage, res: ServerRes
     if (route === "GET /api/config") {
       json(res, 200, {
         stigmerUrl: deps.stigmerUrl,
+        consoleUrl: deps.consoleUrl ?? null,
         agent: { org: ACME.org, slug: ACME.agent },
         people: CUSTOMERS.flatMap((c) => c.people.map((p) => ({ id: p.id, name: p.name, customer: { slug: c.slug, name: c.name } }))),
       });

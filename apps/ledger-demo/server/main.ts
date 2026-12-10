@@ -34,6 +34,7 @@ const byLedgerKey = new Map<string, Customer>(CUSTOMERS.map((c) => [config.secre
 const api = apiHandler({
   books,
   stigmerUrl: config.stigmerUrl,
+  consoleUrl: config.consoleUrl,
   sessions: new Sessions(config.passcode),
   secureCookies: config.secureCookies,
   mint: async (customer, person): Promise<MintedToken> => {

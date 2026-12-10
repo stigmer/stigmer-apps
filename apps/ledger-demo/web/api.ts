@@ -14,6 +14,8 @@ export interface PersonEntry {
 
 export interface AppConfig {
   readonly stigmerUrl: string;
+  /** The Stigmer console's address, or null when the server does not know it. */
+  readonly consoleUrl: string | null;
   readonly agent: { readonly org: string; readonly slug: string };
   readonly people: readonly PersonEntry[];
 }
@@ -45,7 +47,6 @@ export const api = {
   },
   switchTo: (personId: string) => call<unknown>("/api/switch", post({ personId })),
   signOut: () => call<unknown>("/api/sign-out", post({})),
-  token: () => call<{ accessToken: string; expiresAt: string }>("/api/token"),
   ledger: () => call<BooksView>("/api/ledger"),
   rememberConversation: (sessionId: string) => call<unknown>("/api/conversations", post({ sessionId })),
   conversations: () => call<Record<string, string>>("/api/presenter/conversations"),

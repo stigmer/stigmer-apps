@@ -24,6 +24,8 @@ export interface SecretsFile {
 
 export interface ServerConfig {
   readonly stigmerUrl: string;
+  /** Where people sign in to that Stigmer (its console), for the presenter's links; none when unknown. */
+  readonly consoleUrl: string | undefined;
   readonly secrets: SecretsFile;
   /** The one port: the page, `/api`, the ledger server at `/mcp`, and `/healthz`. */
   readonly port: number;
@@ -49,6 +51,22 @@ export function parseSecrets(text: string): SecretsFile {
   return { customers: customers as Record<string, CustomerSecrets> };
 }
 
+/**
+ * The console of the Stigmer at `stigmerUrl`: `STIGMER_CONSOLE_URL` when set, else the API's address
+ * with its leading `api.` turned into `app.` (https://api.demo.stigmer.ai has its console at
+ * https://app.demo.stigmer.ai), else none, so the drawer leaves the link out rather than guess.
+ */
+export function consoleUrlFor(stigmerUrl: string, explicit?: string): string | undefined {
+  if (explicit) return explicit;
+  try {
+    const url = new URL(stigmerUrl);
+    if (!url.hostname.startsWith("api.")) return undefined;
+    return `${url.protocol}//app.${url.hostname.slice("api.".length)}${url.port ? `:${url.port}` : ""}/`;
+  } catch {
+    return undefined;
+  }
+}
+
 function readSecrets(env: NodeJS.ProcessEnv): SecretsFile {
   if (env.ACME_SECRETS_JSON) return parseSecrets(env.ACME_SECRETS_JSON);
   const path = env.ACME_SECRETS_FILE;
@@ -65,8 +83,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const rawPort = env.PORT ?? "5173";
   const port = Number(rawPort);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be a port number, not ${JSON.stringify(rawPort)}.`);
+  const stigmerUrl = env.STIGMER_URL ?? "https://api.stigmer.ai";
   return {
-    stigmerUrl: env.STIGMER_URL ?? "https://api.stigmer.ai",
+    stigmerUrl,
+    consoleUrl: consoleUrlFor(stigmerUrl, env.STIGMER_CONSOLE_URL),
     secrets: readSecrets(env),
     port,
     passcode,
