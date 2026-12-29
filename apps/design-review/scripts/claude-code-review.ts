@@ -39,10 +39,10 @@ function git(cwd: string, ...args: string[]): string {
   return result.stdout;
 }
 
-/** Claude Code's version, as `claude --version` prints it. */
+/** Claude Code's version number, from `claude --version` ("2.1.358 (Claude Code)"). */
 export function claudeCodeVersion(): string {
   const result = spawnSync("claude", ["--version"], { encoding: "utf8" });
-  return result.status === 0 ? result.stdout.trim() : "unknown";
+  return result.status === 0 ? (/^\S+/.exec(result.stdout.trim())?.[0] ?? "unknown") : "unknown";
 }
 
 /** Runs one review (module header); `onLine` hears each tool call as it is made. */

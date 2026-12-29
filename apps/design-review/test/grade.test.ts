@@ -97,7 +97,7 @@ describe("gradeReview", () => {
     expect(reason(grade, "J4")).toBe("F5 (\"5px\") is not handed back as a decision");
   });
 
-  it("credits one finding that fixes both status colours with both (G3: what was found, not how it was split)", () => {
+  it("credits one finding that fixes both status colours with both (what was found, not how it was split)", () => {
     const perfect = perfectReview();
     const both: Finding = {
       id: "status-colours",
