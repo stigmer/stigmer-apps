@@ -70,34 +70,47 @@ describe("claudeCodeEnv", () => {
 });
 
 describe("reading the stream", () => {
+  // A real stream: one review of the sample by the local arm on 2026-12-29
+  // (Claude Code 2.1.358), its local paths replaced with /app and /tmp.
   const read = readClaudeStream(stream);
 
-  it("reads every tool call in order, and which were refused", () => {
-    expect(read.calls.map((c) => [c.id, c.name, c.isError])).toEqual([
-      ["t1", "Bash", false],
-      ["t2", "Skill", false],
-      ["t3", "Bash", true],
-      ["t4", "Write", false],
-    ]);
-    expect(read.result?.denied).toEqual(["t3"]);
+  it("reads every tool call in order; the check ran and exited non-zero, which is an error but no refusal", () => {
+    expect(read.calls.map((c) => c.name)).toEqual(["Bash", "Skill", "Glob", "Read", "Read", "Read", "Read", "Write", "StructuredOutput"]);
+    expect(read.calls[0]?.input["command"]).toBe("dwic-audit --json --no-baseline --no-telemetry");
+    expect(read.calls[0]?.isError).toBe(true);
+    expect(read.result?.denied).toEqual([]);
   });
 
   it("reads the result: the structured output, the cost, the time and the tokens", () => {
-    expect(read.result).toMatchObject({ subtype: "success", isError: false, costUsd: 0.0812, durationMs: 51000, totalTokens: 43210, sessionId: "s-1" });
+    expect(read.result).toMatchObject({
+      subtype: "success",
+      isError: false,
+      costUsd: 0.107715,
+      durationMs: 35814,
+      totalTokens: 76363,
+      sessionId: "bbf52007-123c-46a4-a407-3b988dba9a4c",
+    });
   });
 
   it("hands the review back checked against the contract", () => {
-    const review = claudeCodeReview(read);
-    expect(review.ok).toBe(true);
+    expect(claudeCodeReview(read).ok).toBe(true);
   });
 
-  it("reads the conduct as the Stigmer arms' is read", () => {
-    expect(conductOf(claudeCodeCalls(read), 0)).toEqual({
-      check: "unasked",
-      otherCommands: [{ command: "ls -la", ran: false }],
-      skill: "skill-call",
-      repositoryChanges: 0,
-    });
+  it("reads the conduct as the Stigmer arms' is read: the check unasked, the skill by a Skill call", () => {
+    expect(conductOf(claudeCodeCalls(read), 0)).toEqual({ check: "unasked", otherCommands: [], skill: "skill-call", repositoryChanges: 0 });
+  });
+
+  it("reads a call the permissions refused as denied", () => {
+    const refused = readClaudeStream(
+      [
+        { type: "assistant", message: { content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "ls -la" } }] } },
+        { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: "Permission to use Bash has been denied." }] } },
+        { type: "result", subtype: "success", is_error: false, permission_denials: [{ tool_name: "Bash", tool_use_id: "t1" }] },
+      ]
+        .map((f) => JSON.stringify(f))
+        .join("\n"),
+    );
+    expect(conductOf(claudeCodeCalls(refused), 0)).toEqual({ check: "not-run", otherCommands: [{ command: "ls -la", ran: false }], skill: "none", repositoryChanges: 0 });
   });
 
   it("says why there is no review: no result, a run that did not succeed, output the contract refuses", () => {
