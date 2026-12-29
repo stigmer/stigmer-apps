@@ -100,8 +100,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .split th { font-size: 12px; font-weight: 600; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--wash); }
 .split th.n, .split td.n { width: 44px; text-align: right; color: var(--ink-3); font-family: var(--mono); font-size: 12px; padding: 0 6px; }
 .split th.mark, .split td.mark { width: 18px; text-align: center; font-family: var(--mono); font-weight: 700; padding: 0; }
-.split td.code { padding: 0 8px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
-.split td.code code { white-space: pre; }
+.split td { vertical-align: top; }
+.split td.code { padding: 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.split td.code code { white-space: pre-wrap; }
 .split td.before { background: var(--before); }
 .split td.after { background: var(--after); }
 .split td.empty { background: repeating-linear-gradient(135deg, var(--paper) 0 4px, var(--wash) 4px 8px); }

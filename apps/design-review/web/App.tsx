@@ -4,7 +4,7 @@
 // with the fix, on the right. Apply and Undo change the code on the page at
 // once, Apply all takes every finding the agent could fix itself but a rebuilt
 // component, a decision records the designer's pick, and Download saves the
-// patch and the report. Nothing is pushed anywhere.
+// patch and the report, one file a button. Nothing is pushed anywhere.
 //
 // Every rule lives in `review/` and is proven by its tests; this file only
 // draws it. What the designer applied and decided is kept in the browser's
@@ -97,7 +97,12 @@ export function App() {
     setRunning(true);
     setStopping(false);
     stopFollow.current = follow(id, {
-      onStep: (step) => setSteps((all) => (all.some((s) => s.id === step.id) ? all.map((s) => (s.id === step.id ? step : s)) : [...all, step])),
+      onStep: (step) => {
+        setSteps((all) => (all.some((s) => s.id === step.id) ? all.map((s) => (s.id === step.id ? step : s)) : [...all, step]));
+        // An ask is over once its call stops waiting, whoever answered it: a reopened review replays
+        // asks long answered, and the next step of that call clears them.
+        if (step.state !== "waiting") setAsks((all) => all.filter((a) => a.toolUseId !== step.id));
+      },
       onAsk: (ask) => setAsks((all) => (all.some((a) => a.toolUseId === ask.toolUseId) ? all : [...all, ask])),
       onReview: (f) => {
         setFrame(f);
@@ -315,11 +320,8 @@ function Results({ sessionId, anchored, frame, consoleLink, steps }: ResultsProp
     );
   }
 
-  function downloadAll() {
-    const patch = patchFor(repo, sources, current.files);
-    if (patch !== "") download(PATCH_FILE, patch, "text/x-diff");
-    download(REPORT_FILE, reportFor(anchored, choices), "text/markdown");
-  }
+  // One file per click: Chrome holds a second download from one click behind a permission prompt.
+  const patch = useMemo(() => patchFor(repo, sources, current.files), [repo, sources, current]);
 
   const usage = frame.usage;
   const applicable = review.findings.filter((f) => f.action === "apply").length;
@@ -401,13 +403,16 @@ function Results({ sessionId, anchored, frame, consoleLink, steps }: ResultsProp
         <button type="button" onClick={applyAll} disabled={allChoice.ids.every((id) => chosen.has(id))}>
           Apply all
         </button>
-        <button type="button" className="primary" onClick={downloadAll}>
-          Download
+        <button type="button" className="primary" onClick={() => download(PATCH_FILE, patch, "text/x-diff")} disabled={patch === ""}>
+          Download the patch
+        </button>
+        <button type="button" onClick={() => download(REPORT_FILE, reportFor(anchored, choices), "text/markdown")}>
+          Download the report
         </button>
         <span className="fine">
           {current.applied.length === 0
-            ? `Saves ${REPORT_FILE}; nothing is applied yet.`
-            : `Saves ${PATCH_FILE} (${current.applied.length} applied, for git apply at ${repo.commit.slice(0, 7)}) and ${REPORT_FILE}.`}
+            ? "Nothing is applied yet."
+            : `${PATCH_FILE}: ${current.applied.length} applied, for git apply at ${repo.commit.slice(0, 7)}. ${REPORT_FILE}: what was found, applied and decided.`}
         </span>
         {consoleLink !== null && (
           <a href={consoleLink} target="_blank" rel="noreferrer">

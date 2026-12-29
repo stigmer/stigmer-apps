@@ -15,9 +15,9 @@ The page lists the findings worst first. Pick one, and its file is on the right,
 with the fix, the changed lines marked. **Apply** changes the code on the page, **Undo** puts it
 back, and **Apply all** takes every finding the agent could fix itself, except a rebuilt
 component, which rewrites markup and takes its own Apply. A decision shows the agent's options and
-records your pick. **Download** saves `changes.patch`, which `git apply` applies at the reviewed
-commit, and `review.md`, what was found, applied and decided. Nothing is pushed anywhere: the
-agent has no tool to edit the repository with.
+records your pick. **Download the patch** saves `changes.patch`, which `git apply` applies at the
+reviewed commit, and **Download the report** saves `review.md`, what was found, applied and
+decided. Nothing is pushed anywhere: the agent has no tool to edit the repository with.
 
 Its own package, outside the workspace, like `apps/ledger-demo`: its own lockfile, its own CI job.
 
