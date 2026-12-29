@@ -14,6 +14,10 @@ import { z } from "zod";
 import { isReviewCheck } from "../plugin/hooks/review-commands.mjs";
 
 const eventLine = z.looseObject({ type: z.string() });
+
+// The shell's name in the event log: Claude Code's on the Claude harness, the
+// Stigmer harness's own there (hooks see it as Bash either way).
+export const SHELL_TOOLS: ReadonlySet<string> = new Set(["Bash", "execute"]);
 const toolUse = z.looseObject({
   type: z.literal("agent.tool_use"),
   id: z.string(),
@@ -78,7 +82,7 @@ export function summarizeEvents(ndjson: string): EventSummary {
         permission: use.data.evaluated_permission,
       };
       summary.toolCalls.push(call);
-      if (call.name === "Bash" && call.command !== undefined && isReviewCheck(call.command)) summary.checkRuns.push(call);
+      if (SHELL_TOOLS.has(call.name) && call.command !== undefined && isReviewCheck(call.command)) summary.checkRuns.push(call);
       continue;
     }
     const ask = asked.safeParse(json);
@@ -130,4 +134,51 @@ export function findFile(dir: string, name: string): string | null {
 /** The conversation's id from the CLI's session header ("Session:  <id>" on standard error); undefined when absent. */
 export function sessionIdFrom(cliMessages: string): string | undefined {
   return /^Session:\s+(\S+)\s*$/m.exec(cliMessages)?.[1];
+}
+
+const runList = z.looseObject({
+  entries: z.array(
+    z.looseObject({
+      metadata: z.looseObject({ id: z.string() }),
+      spec: z.looseObject({ session_id: z.string(), run_config: z.looseObject({ model_name: z.string().optional() }).optional() }),
+      status: z
+        .looseObject({
+          phase: z.string().optional(),
+          streaming_usage: z
+            .looseObject({ total_tokens: z.string().optional(), estimated_cost_usd: z.number().optional(), model: z.string().optional() })
+            .optional(),
+        })
+        .optional(),
+    }),
+  ),
+});
+
+export interface RunFacts {
+  runId: string;
+  phase: string | null;
+  model: string | null;
+  totalTokens: number | null;
+  estimatedCostUsd: number | null;
+}
+
+/** The run of this session from `stigmer list runs -o json`; null when it is not there. */
+export function runFactsFrom(listJson: string, sessionId: string): RunFacts | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(listJson);
+  } catch {
+    return null;
+  }
+  const list = runList.safeParse(parsed);
+  if (!list.success) return null;
+  const run = list.data.entries.find((e) => e.spec.session_id === sessionId);
+  if (run === undefined) return null;
+  const usage = run.status?.streaming_usage;
+  return {
+    runId: run.metadata.id,
+    phase: run.status?.phase ?? null,
+    model: usage?.model ?? run.spec.run_config?.model_name ?? null,
+    totalTokens: usage?.total_tokens === undefined ? null : Number(usage.total_tokens),
+    estimatedCostUsd: usage?.estimated_cost_usd ?? null,
+  };
 }

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findFile, proofFailures, sessionIdFrom, summarizeEvents } from "../scripts/proof.js";
+import { findFile, proofFailures, runFactsFrom, sessionIdFrom, summarizeEvents } from "../scripts/proof.js";
 
 const CHECK = "dwic-audit --json --no-baseline --no-telemetry";
 
@@ -48,6 +48,12 @@ describe("summarizeEvents and proofFailures", () => {
     ]);
   });
 
+  it("finds the check under the Stigmer harness's shell name, and fails it when it asked", () => {
+    const summary = summarizeEvents(ndjson({ ...checkAllowed, name: "execute", evaluated_permission: "ask" }));
+    expect(summary.checkRuns.map((c) => c.name)).toEqual(["execute"]);
+    expect(proofFailures(summary, null)).toEqual(['the token check was evaluated "ask", not allowed by the plugin\'s hook']);
+  });
+
   it("does not count a look-alike command as the check", () => {
     const summary = summarizeEvents(ndjson({ ...checkAllowed, input: { command: `${CHECK}; ls` } }));
     expect(summary.checkRuns).toEqual([]);
@@ -77,5 +83,32 @@ describe("sessionIdFrom", () => {
   it("reads the session header's id", () => {
     expect(sessionIdFrom("Agent:      design-reviewer\nSession:    ses_01abc\nModel:      claude-sonnet-5.5\n\n")).toBe("ses_01abc");
     expect(sessionIdFrom("no header")).toBeUndefined();
+  });
+});
+
+describe("runFactsFrom", () => {
+  const list = JSON.stringify({
+    entries: [
+      {
+        metadata: { id: "run_1" },
+        spec: { session_id: "ses_1", run_config: { model_name: "claude-sonnet-5.5" } },
+        status: { phase: "RUN_COMPLETED", streaming_usage: { total_tokens: "42780", estimated_cost_usd: 0.07, model: "claude-sonnet-5.5" } },
+      },
+    ],
+  });
+
+  it("reads this session's run: phase, model, tokens and cost", () => {
+    expect(runFactsFrom(list, "ses_1")).toEqual({
+      runId: "run_1",
+      phase: "RUN_COMPLETED",
+      model: "claude-sonnet-5.5",
+      totalTokens: 42780,
+      estimatedCostUsd: 0.07,
+    });
+  });
+
+  it("is null for another session or output it cannot read", () => {
+    expect(runFactsFrom(list, "ses_2")).toBeNull();
+    expect(runFactsFrom("not json", "ses_1")).toBeNull();
   });
 });

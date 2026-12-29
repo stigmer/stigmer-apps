@@ -14,7 +14,7 @@ import { parseArgs } from "node:util";
 import { loadAnswerKey } from "../contract/answer-key.js";
 import { reviewSchema, type Review } from "../contract/review.js";
 import { AGENT_SLUG, MODEL } from "./manifest.js";
-import { findFile, proofFailures, sessionIdFrom, summarizeEvents } from "./proof.js";
+import { findFile, proofFailures, runFactsFrom, sessionIdFrom, summarizeEvents } from "./proof.js";
 import { appDir, readCli, requireEnv, streamCli } from "./stigmer-cli.js";
 
 const { values } = parseArgs({ options: { harness: { type: "string" } } });
@@ -76,6 +76,7 @@ if (reviewPath === null) {
 const runs = readCli(["list", "runs", "--agent", AGENT_SLUG, "--limit", "1", "-o", "json"]);
 writeFileSync(`${outDir}/run.json`, runs.stdout);
 const sessionId = sessionIdFrom(messages);
+const run = sessionId === undefined ? null : runFactsFrom(runs.stdout, sessionId);
 if (sessionId !== undefined) writeFileSync(`${outDir}/usage.json`, readCli(["usage", "session", sessionId, "-o", "json"]).stdout);
 
 const failures = code === 0 ? proofFailures(summary, reviewProblem) : [`the turn did not complete (exit ${code})`, ...proofFailures(summary, reviewProblem)];
@@ -87,6 +88,7 @@ writeFileSync(
       model: MODEL,
       sample,
       sessionId: sessionId ?? null,
+      run,
       durationMs,
       exitCode: code,
       toolCalls: summary.toolCalls,
@@ -102,6 +104,11 @@ writeFileSync(
 );
 
 console.log(`\n== ${harness}: ${Math.round(durationMs / 1000)} s, ${summary.toolCalls.length} tool calls, session ${sessionId ?? "unknown"}`);
+console.log(
+  run === null
+    ? "run: not found in the agent's newest run"
+    : `run ${run.runId}: ${run.phase ?? "?"}, model ${run.model ?? "?"}, ${run.totalTokens ?? "?"} tokens, about $${run.estimatedCostUsd?.toFixed(4) ?? "?"}`,
+);
 if (review !== null) {
   console.log(`check: ${review.audit.tool} -> ${review.audit.summary} (${review.audit.errors} errors)`);
   for (const f of review.findings) console.log(`  ${f.severity.padEnd(8)} ${f.class.padEnd(20)} ${f.file}:${f.startLine}  ${f.id} (${f.action})`);
