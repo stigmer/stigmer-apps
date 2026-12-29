@@ -12,6 +12,7 @@ from the commons instead of from scratch.
 |-----|---------|--------|---------|
 | [`apps/law`](apps/law) | **Stigmer Law** — case management for law practices (cases, tasks, notes, documents, hearing reminders), with WhatsApp Ops layered on top | `stigmer.law.*` / `law.stigmer.ai/v1` | AGPL-3.0-only |
 | [`apps/ledger-demo`](apps/ledger-demo) | **Acme Books**: the integrator demo, a small accounting product with Stigmer's chat panel inside it (its own package, not a workspace member) | none (no proto) | AGPL-3.0-only |
+| [`apps/design-review`](apps/design-review) | **Design review**: an agent that reviews a repository for design drift with Imran Saif's `design-enforce` (its own package, not a workspace member) | none (no proto) | AGPL-3.0-only; his work MIT |
 
 Products are named after the platform (Stigmer Law, Stigmer Gym, ...) —
 the Frappe-style naming architecture (project DD-002). The brand never
