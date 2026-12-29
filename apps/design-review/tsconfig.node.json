@@ -1,5 +1,5 @@
 {
-  // The contract, the page's logic, the server, the scripts, the tests and the plugin's hook: plain
+  // The contract, the page's logic, the comparison, the server, the scripts, the tests and the plugin's hook: plain
   // Node through tsx, on the repository's base options (strict ESM, ".js" on relative imports). The
   // hook is plain JavaScript, since it runs in the sandbox from the installed plugin with no build,
   // and is checked through its JSDoc. The vendored sample is the code under review, not ours to
@@ -10,5 +10,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["contract/*.ts", "review", "server", "scripts", "test", "plugin/hooks/*.mjs", "vite.config.ts", "vitest.config.ts"]
+  "include": ["contract/*.ts", "review", "compare", "server", "scripts", "test", "plugin/hooks/*.mjs", "vite.config.ts", "vitest.config.ts"]
 }

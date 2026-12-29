@@ -143,7 +143,9 @@ describe("followReview", () => {
       ["c2", "completed", "Read StatusCard.tsx"],
     ]);
     const asks = events.filter((e) => e.type === "ask");
-    expect(asks).toEqual([{ type: "ask", toolUseId: "c1", text: "Wants to run the token check", message: "Run a command?", preview: CHECK }]);
+    expect(asks).toEqual([
+      { type: "ask", command: CHECK, toolUseId: "c1", text: "Wants to run the token check", message: "Run a command?", preview: CHECK },
+    ]);
     const last = events.at(-1);
     expect(last?.type).toBe("ended");
     const outcome = last?.type === "ended" ? last.outcome : undefined;

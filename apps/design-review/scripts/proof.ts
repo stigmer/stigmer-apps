@@ -41,7 +41,7 @@ const stringField = (tool: ToolUse, key: string): string | undefined => {
 };
 
 /** Every tool call of the turn, sub-agents' included, in log order. */
-function toolUsesOf(items: Turn["items"]): ToolUse[] {
+export function toolUsesOf(items: Turn["items"]): ToolUse[] {
   const uses: ToolUse[] = [];
   for (const item of items) {
     if (item.kind !== "tool_use") continue;
