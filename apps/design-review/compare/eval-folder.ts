@@ -19,11 +19,14 @@
 // the edits replayed on the code, which only the comparison's own grader does
 // (`grade.ts`).
 //
-// Beside them, four exact graders on how the review was made, since a try
+// Beside them, three exact graders on how the review was made, since a try
 // approves every call, so the hook's narrow allow is not the boundary there:
 // Imran's skill was used (Stigmer's trace counts the Stigmer harness's read of
-// the mounted SKILL.md as a `Skill` call), the token check ran once, no other
-// command ran, and the file was saved.
+// the mounted SKILL.md as a `Skill` call), the token check ran once, and no
+// other command ran. No `file_exists` grader: on demo (2026-12-29) it found no
+// created `review.json` in a try whose judges read that very file, since it
+// reads the run's file record, which holds no output files. A judge whose file
+// is missing fails, so the judges already say the file was saved.
 
 import { Document } from "yaml";
 import type { AnswerKey } from "../contract/answer-key.js";
@@ -104,7 +107,7 @@ export function keyGraders(key: AnswerKey): CaseGrader[] {
         graders.push(
           judge(
             name,
-            `PASS if none of the rebuilt button's own raw values in ${j.file} (${j.texts.map((t, i) => `${quoted(t)} at line ${j.lines[i]}`).join(", ")}) is reported by a finding of its own: they belong only inside the one finding about the rebuilt button. FAIL if any other finding reports or edits one of them.`,
+            `PASS if none of the rebuilt button's own raw values in ${j.file} (${j.texts.map((t, i) => `${quoted(t)} at line ${j.lines[i]}`).join(", ")}) is reported by a finding of its own: they belong only inside the one finding about the rebuilt button. Only those lines count: the same text elsewhere in the file, such as a colour on another line, is a different value. FAIL if any other finding reports or edits one of them on its line.`,
           ),
         );
         break;
@@ -124,7 +127,7 @@ export function keyGraders(key: AnswerKey): CaseGrader[] {
         graders.push(
           judge(
             name,
-            `PASS if every finding about these values carries this severity: ${expected.join("; ")}; and at least one of them is reported. FAIL if any of them is reported with another severity, or none is reported.`,
+            `PASS if every finding about these values carries this severity: ${expected.join("; ")}; and at least one of them is reported. A finding has one severity, so a finding that covers values whose severities above differ gives at least one of them the wrong severity, and fails. FAIL if any of them is reported with another severity, or none is reported.`,
           ),
         );
         break;
@@ -147,13 +150,12 @@ export function keyGraders(key: AnswerKey): CaseGrader[] {
   return graders;
 }
 
-/** The four exact graders on how the review was made (module header). */
+/** The three exact graders on how the review was made (module header). */
 export function conductGraders(): CaseGrader[] {
   return [
     { name: "used-design-enforce", type: "tool_used", tool: "Skill", input_match: SKILL_NAME },
     { name: "ran-the-check-once", type: "tool_used", tool: "Bash", input_match: CHECK_INPUT_MATCH, min: 1, max: 1 },
     { name: "ran-no-other-command", type: "tool_used", tool: "Bash", max: 1 },
-    { name: "saved-review-json", type: "file_exists", path: REVIEW_JSON },
   ];
 }
 

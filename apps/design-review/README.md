@@ -128,8 +128,8 @@ npm run eval -- --runs 3 --max-cost-usd 15
 The key also lives on Stigmer as an eval, so anyone who can edit the Agent reruns it on both
 harnesses whenever the instructions change. Its case copies the sample into the try's workspace
 and asks the agent for the review as `.stigmer/outputs/review.json`, since an eval case cannot ask
-for structured output. A judge reads that file once per check of the key; four exact checks grade
-how it was made: Imran's skill used, the token check run once, no other command, the file saved.
+for structured output. A judge reads that file once per check of the key; three exact checks grade
+how it was made: Imran's skill used, the token check run once, no other command.
 The folder is built from the key and the sample at every push, never committed.
 
 ## Develop

@@ -50,12 +50,11 @@ describe("the eval folder", () => {
     for (const g of graders.filter((g) => g["type"] === "llm")) expect(g["focus"]).toEqual({ source: "file", path: REVIEW_JSON });
   });
 
-  it("grades how the review was made exactly: the skill, the check once, no other command, the file", () => {
+  it("grades how the review was made exactly: the skill, the check once, no other command", () => {
     expect(graders.filter((g) => g["type"] !== "llm")).toEqual([
       { name: "used-design-enforce", type: "tool_used", tool: "Skill", input_match: "design-enforce" },
       { name: "ran-the-check-once", type: "tool_used", tool: "Bash", input_match: CHECK_INPUT_MATCH, min: 1, max: 1 },
       { name: "ran-no-other-command", type: "tool_used", tool: "Bash", max: 1 },
-      { name: "saved-review-json", type: "file_exists", path: REVIEW_JSON },
     ]);
   });
 
@@ -76,7 +75,7 @@ describe("the eval folder", () => {
     for (const k of Object.keys(caseDoc)) expect(CASE_KEYS).toContain(k);
     for (const k of Object.keys(caseDoc["execution"] as object)) expect(EXECUTION_KEYS).toContain(k);
     for (const k of Object.keys(caseDoc["context"] as object)) expect(CONTEXT_KEYS).toContain(k);
-    expect(graders.length).toBe(19);
+    expect(graders.length).toBe(18);
     expect(graders.length).toBeLessThanOrEqual(MAX_GRADERS);
     expect(new Set(graders.map((g) => g["name"])).size).toBe(graders.length);
     for (const g of graders) {

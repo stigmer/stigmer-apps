@@ -7,7 +7,12 @@
 // The folder is built from the key, the vendored sample and the wire schema
 // at every push (`compare/eval-folder.ts`), so the repository holds one copy
 // of each; pushing an unchanged folder changes nothing. It is pushed with
-// `--no-gitignore`, since `out/` is ignored here. A run's result document is
+// `--no-gitignore`, since `out/` is ignored here. The run names the case's
+// shell and write tools in `--allow-tools`: a try gets only the tools its case
+// and that flag grant, within the Agent's own, and on a server where a case's
+// own list grants only the read-only tools the review could neither run its
+// check nor save `review.json` (seen on demo, 2026-12-29). The eval's conduct
+// graders hold it to the one command either way. A run's result document is
 // kept at `out/eval-run.json`. Who can edit the Agent can run it, here or
 // from the console.
 
@@ -52,6 +57,9 @@ function runArgs(runs: number, maxCostUsd: number): string[] {
     `stigmer/${MODEL}`,
     "--model",
     `claude/${MODEL}`,
+    "--allow-tools",
+    "Bash",
+    "Write",
     "--runs",
     String(runs),
     "--max-cost-usd",
