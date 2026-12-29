@@ -3,8 +3,10 @@
 // back worst first on the left, and the chosen one's file, as it stands and
 // with the fix, on the right. Apply and Undo change the code on the page at
 // once, Apply all takes every finding the agent could fix itself but a rebuilt
-// component, a decision records the designer's pick, and Download saves the
-// patch and the report, one file a button. Nothing is pushed anywhere.
+// component, a decision records the designer's pick, Start over clears this
+// review's applied and decided items to look at it again from the top, and
+// Download saves the patch and the report, one file a button. Nothing is
+// pushed anywhere.
 //
 // Every rule lives in `review/` and is proven by its tests; this file only
 // draws it. What the designer applied and decided is kept in the browser's
@@ -320,6 +322,14 @@ function Results({ sessionId, anchored, frame, consoleLink, steps }: ResultsProp
     );
   }
 
+  // Clears only this review's choices; other reviews in the browser keep theirs.
+  function startOver() {
+    setChoices(NO_CHOICES);
+    setSelected(ordered[0]?.id ?? null);
+    setNotice("Started over: nothing applied or decided.");
+  }
+  const nothingChosen = choices.applied.length === 0 && Object.keys(choices.decisions).length === 0;
+
   // One file per click: Chrome holds a second download from one click behind a permission prompt.
   const patch = useMemo(() => patchFor(repo, sources, current.files), [repo, sources, current]);
 
@@ -402,6 +412,9 @@ function Results({ sessionId, anchored, frame, consoleLink, steps }: ResultsProp
       <footer className="bar">
         <button type="button" onClick={applyAll} disabled={allChoice.ids.every((id) => chosen.has(id))}>
           Apply all
+        </button>
+        <button type="button" onClick={startOver} disabled={nothingChosen}>
+          Start over
         </button>
         <button type="button" className="primary" onClick={() => download(PATCH_FILE, patch, "text/x-diff")} disabled={patch === ""}>
           Download the patch
