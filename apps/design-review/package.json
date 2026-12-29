@@ -2,19 +2,26 @@
   "name": "@design-review/app",
   "private": true,
   "type": "module",
-  "description": "A Stigmer agent that reviews a repository for design drift with Imran Saif's design-enforce, carried as a plugin skill, and hands back a structured review.",
+  "description": "A Stigmer agent that reviews a repository for design drift with Imran Saif's design-enforce, carried as a plugin skill, and a page that shows each finding before and after, applies it, and downloads the result.",
   "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=22.19.0"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "tsx server/main.ts",
     "setup": "tsx scripts/setup.ts",
     "review": "tsx scripts/review.ts",
     "manifest": "tsx scripts/manifest.ts",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "test": "vitest run"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "2.12.0",
+    "@stigmer/apis": "0.4.4",
+    "@stigmer/client": "0.4.4",
+    "diff": "^10.0.1",
     "tsx": "^4.23.11",
     "yaml": "^2.8.2",
     "zod": "^4.1.0"
@@ -22,7 +29,13 @@
   "devDependencies": {
     "@stigmer/cli": "0.4.4",
     "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.0.5",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
     "typescript": "^7.0.2",
+    "vite": "^8.2.1",
     "vitest": "^3.2.7"
   }
 }

@@ -1,8 +1,9 @@
 // review-contract.test.ts: the review contract takes a well-formed review and
-// refuses the shapes the page and the grader could not use.
+// refuses the shapes the page and the grader could not use, and the schema a
+// review turn sends holds only what structured output takes.
 
 import { describe, expect, it } from "vitest";
-import { reviewJsonSchema, reviewSchema } from "../contract/review.js";
+import { reviewJsonSchema, reviewSchema, reviewWireSchema, WIRE_KEYWORDS } from "../contract/review.js";
 
 function goodReview() {
   return {
@@ -105,9 +106,54 @@ describe("reviewSchema", () => {
 
 describe("reviewJsonSchema", () => {
   it("is the JSON Schema of the contract, with every top-level key required", () => {
-    const schema = JSON.parse(reviewJsonSchema()) as { type: string; required: string[]; additionalProperties: boolean };
+    const schema = reviewJsonSchema() as { type: string; required: string[]; additionalProperties: boolean };
     expect(schema.type).toBe("object");
     expect([...schema.required].sort()).toEqual(["audit", "commit", "findings", "repo", "skipped"]);
     expect(schema.additionalProperties).toBe(false);
+  });
+});
+
+/** Every schema node under a JSON Schema: the root, each property's, each item's, each alternative. */
+function nodes(schema: Record<string, unknown>): Record<string, unknown>[] {
+  const found = [schema];
+  const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+  for (const child of Object.values(properties)) found.push(...nodes(child));
+  if (schema.items !== undefined) found.push(...nodes(schema.items as Record<string, unknown>));
+  for (const alternative of (schema.anyOf ?? []) as Record<string, unknown>[]) found.push(...nodes(alternative));
+  return found;
+}
+
+describe("reviewWireSchema", () => {
+  const wire = reviewWireSchema();
+
+  it("carries only the keywords structured output takes, and minItems of at most 1", () => {
+    for (const node of nodes(wire)) {
+      for (const key of Object.keys(node)) expect(WIRE_KEYWORDS.has(key), `keyword ${key}`).toBe(true);
+      if (node.minItems !== undefined) expect(node.minItems).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("closes every object, as structured output requires", () => {
+    const objects = nodes(wire).filter((n) => n.type === "object");
+    expect(objects.length).toBe(5);
+    for (const node of objects) expect(node.additionalProperties).toBe(false);
+  });
+
+  it("drops what the full schema checks: patterns, lengths, bounds, the dialect", () => {
+    const full = JSON.stringify(reviewJsonSchema());
+    for (const dropped of ["pattern", "minLength", "maximum", "exclusiveMinimum", "$schema"]) {
+      expect(full).toContain(`"${dropped}"`);
+      expect(JSON.stringify(wire)).not.toContain(`"${dropped}"`);
+    }
+  });
+
+  it("keeps the shape: the same properties, required fields, enums and descriptions", () => {
+    const strip = (n: Record<string, unknown>) => ({ type: n.type, required: n.required, enum: n.enum, description: n.description });
+    expect(nodes(wire).map(strip)).toEqual(nodes(reviewJsonSchema()).map(strip));
+  });
+
+  it("still takes a well-formed review's shape: a finding's property names are the contract's", () => {
+    const finding = ((wire.properties as Record<string, Record<string, unknown>>).findings!.items as Record<string, unknown>).properties;
+    expect(Object.keys(finding as object)).toEqual(["id", "class", "severity", "file", "startLine", "endLine", "why", "action", "edits", "options"]);
   });
 });

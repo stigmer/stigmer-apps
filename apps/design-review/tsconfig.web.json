@@ -1,0 +1,15 @@
+{
+  // The page, consumed only by Vite, as apps/ledger-demo/web is: bundler resolution, the DOM, JSX.
+  // It shares review/ and the contract with the server, so the page applies findings with the same
+  // functions the tests prove.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "noEmit": true
+  },
+  "include": ["web", "review", "contract/review.ts"]
+}
