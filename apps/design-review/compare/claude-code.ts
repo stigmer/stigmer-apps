@@ -4,12 +4,15 @@
 //
 // Same as on Stigmer: the plugin folder (Imran's skill and the hook), the
 // Agent's instructions, the message, the review's wire schema, the model and
-// the $2 cap. So the command line is:
-// - `--bare`: none of the person's own settings, CLAUDE.md files, memory or
-//   installed plugins; only what is passed here. Auth is ANTHROPIC_API_KEY.
+// the $2 cap. None of the person's own setup takes part: Claude Code runs
+// with a config folder of its own, empty, made for the one try
+// (`CLAUDE_CONFIG_DIR`), so no settings, CLAUDE.md, memory or installed
+// plugin of theirs is read, and an environment of a few named variables. Not
+// `--bare`: on Claude Code 2.1.358 it skips a `--plugin-dir` plugin's hooks,
+// offers only Bash and Read whatever `--tools` names (no Skill, so the skill
+// cannot load), and still loads the installed plugins. The command line:
 // - `--plugin-dir plugin`: the same plugin Stigmer installs.
-// - `--append-system-prompt`: the Agent's instructions, as the text (the
-//   `-file` form is named only in `--bare`'s help, not as a flag).
+// - `--append-system-prompt`: the Agent's instructions, as the text.
 // - `--json-schema`: the review's wire schema; the answer comes back as the
 //   result's `structured_output`, the field Stigmer's own Claude harness
 //   reads.
@@ -47,7 +50,6 @@ export interface ClaudeCodeArgs {
 /** Claude Code's argument list for one review (module header), passed without a shell. */
 export function claudeCodeArgs(input: ClaudeCodeArgs): string[] {
   return [
-    "--bare",
     "-p",
     "--plugin-dir",
     input.pluginDir,
@@ -73,20 +75,23 @@ export function claudeCodeArgs(input: ClaudeCodeArgs): string[] {
   ];
 }
 
+/** The variables Claude Code is given from the process's own; nothing else of it reaches the arm. */
+export const PASSED_ENV = ["HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "TERM"] as const;
+
 /**
- * The environment Claude Code runs in: the process's own, less anything
- * that would carry this machine's Claude or Anthropic setup into the arm (a
- * config folder, a base URL, the session that started the script), with the
- * organization's key and the app's own `node_modules/.bin` first on PATH, for
- * the token checker the Environment installs on Stigmer.
+ * The environment Claude Code runs in (module header): `PASSED_ENV` from the
+ * process, the try's own empty config folder, the organization's key, and a
+ * PATH with the app's own `node_modules/.bin` first, for the token checker the
+ * Environment installs on Stigmer, then Node's folder, for the hook.
  */
-export function claudeCodeEnv(env: NodeJS.ProcessEnv, binDir: string, apiKey: string): NodeJS.ProcessEnv {
+export function claudeCodeEnv(env: NodeJS.ProcessEnv, paths: { readonly bin: string; readonly configDir: string }, apiKey: string): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = {};
-  for (const [name, value] of Object.entries(env)) {
-    if (/^(CLAUDE|ANTHROPIC_)/.test(name)) continue;
-    out[name] = value;
+  for (const name of PASSED_ENV) {
+    const value = env[name];
+    if (value !== undefined) out[name] = value;
   }
-  out["PATH"] = env["PATH"] === undefined || env["PATH"] === "" ? binDir : `${binDir}:${env["PATH"]}`;
+  out["PATH"] = env["PATH"] === undefined || env["PATH"] === "" ? paths.bin : `${paths.bin}:${env["PATH"]}`;
+  out["CLAUDE_CONFIG_DIR"] = paths.configDir;
   out["ANTHROPIC_API_KEY"] = apiKey;
   return out;
 }

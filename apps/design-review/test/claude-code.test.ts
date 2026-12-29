@@ -1,6 +1,7 @@
 // claude-code.test.ts: the local arm runs Claude Code with the same plugin,
 // instructions, schema, model and cap as Stigmer, under the unattended rule,
-// none of this machine's own setup carried in; and its stream is read into
+// with an empty config folder of its own, none of this machine's setup
+// carried in; and its stream is read into
 // tool calls, refusals and a review checked against the contract.
 
 import { readFileSync } from "node:fs";
@@ -23,8 +24,9 @@ describe("claudeCodeArgs", () => {
   const args = claudeCodeArgs({ pluginDir: "/app/plugin", instructions: "Review.", schema: reviewWireSchema(), message: "Review it.", maxBudgetUsd: MAX_COST_USD });
   const after = (flag: string) => args[args.indexOf(flag) + 1];
 
-  it("runs bare and printed, with the plugin, the instructions, the schema, the model and the cap", () => {
-    expect(args.slice(0, 2)).toEqual(["--bare", "-p"]);
+  it("runs printed, not bare, with the plugin, the instructions, the schema, the model and the cap", () => {
+    expect(args[0]).toBe("-p");
+    expect(args).not.toContain("--bare");
     expect(after("--plugin-dir")).toBe("/app/plugin");
     expect(after("--append-system-prompt")).toBe("Review.");
     expect(JSON.parse(after("--json-schema") ?? "")).toEqual(reviewWireSchema());
@@ -47,13 +49,23 @@ describe("claudeCodeArgs", () => {
 });
 
 describe("claudeCodeEnv", () => {
-  it("drops this machine's Claude and Anthropic setup, sets the key and puts the app's bin first", () => {
+  it("passes only the named variables, the try's own config folder and the key, with the app's bin first", () => {
     const env = claudeCodeEnv(
-      { PATH: "/usr/bin", HOME: "/h", CLAUDECODE: "1", CLAUDE_CONFIG_DIR: "/c", ANTHROPIC_BASE_URL: "http://proxy", ANTHROPIC_API_KEY: "old" },
-      "/app/node_modules/.bin",
+      {
+        PATH: "/usr/bin",
+        HOME: "/h",
+        TERM: "dumb",
+        CLAUDECODE: "1",
+        CLAUDE_CONFIG_DIR: "/mine",
+        ANTHROPIC_BASE_URL: "http://proxy",
+        ANTHROPIC_API_KEY: "old",
+        NODE_OPTIONS: "--import tsx",
+        npm_config_registry: "http://elsewhere",
+      },
+      { bin: "/app/node_modules/.bin", configDir: "/tmp/empty" },
       "sk-ant-new",
     );
-    expect(env).toEqual({ PATH: "/app/node_modules/.bin:/usr/bin", HOME: "/h", ANTHROPIC_API_KEY: "sk-ant-new" });
+    expect(env).toEqual({ PATH: "/app/node_modules/.bin:/usr/bin", HOME: "/h", TERM: "dumb", CLAUDE_CONFIG_DIR: "/tmp/empty", ANTHROPIC_API_KEY: "sk-ant-new" });
   });
 });
 

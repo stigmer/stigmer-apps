@@ -1,15 +1,16 @@
 // claude-code-review.ts: one review of a repository in Claude Code on this
 // machine, start to end, the local arm's counterpart of `stigmer-review.ts`.
 // It clones the repository at the commit into a fresh temporary folder, as
-// Stigmer clones it into a sandbox; runs Claude Code there with the command
-// line and environment `compare/claude-code.ts` builds, passed without a
-// shell; reads the stream as it comes; and, once it ends, asks git whether
-// anything outside `.stigmer/` changed. The folder is removed afterwards.
+// Stigmer clones it into a sandbox, and makes Claude Code an empty config
+// folder beside it; runs Claude Code in the clone with the command line and
+// environment `compare/claude-code.ts` builds, passed without a shell; reads
+// the stream as it comes; and, once it ends, asks git whether anything outside
+// `.stigmer/` changed. Both folders are removed afterwards.
 
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { reviewWireSchema } from "../contract/review.js";
 import { claudeCodeArgs, claudeCodeEnv, readClaudeStream, type ClaudeCodeStream } from "../compare/claude-code.js";
 import { reviewMessage } from "../server/reviews.js";
@@ -51,6 +52,7 @@ export async function runClaudeCodeReview(
   onLine?: (line: string) => void,
 ): Promise<ClaudeCodeReview> {
   const workspace = mkdtempSync(join(tmpdir(), "design-review-claude-code-"));
+  const configDir = mkdtempSync(join(tmpdir(), "design-review-claude-config-"));
   try {
     git(workspace, "clone", "--quiet", repo.url, ".");
     git(workspace, "checkout", "--quiet", "--detach", repo.commit);
@@ -61,7 +63,7 @@ export async function runClaudeCodeReview(
       message: reviewMessage(repo),
       maxBudgetUsd: MAX_COST_USD,
     });
-    const env = claudeCodeEnv(process.env, join(appDir, "node_modules/.bin"), apiKey);
+    const env = claudeCodeEnv(process.env, { bin: `${join(appDir, "node_modules/.bin")}:${dirname(process.execPath)}`, configDir }, apiKey);
     const started = Date.now();
     const child = spawn("claude", args, { cwd: workspace, env, stdio: ["ignore", "pipe", "pipe"] });
     const timer = setTimeout(() => child.kill("SIGTERM"), TIME_LIMIT_MS);
@@ -94,5 +96,6 @@ export async function runClaudeCodeReview(
     return { raw, stream: readClaudeStream(raw), durationMs, repositoryChanges, exitCode, stderrTail: stderr.split("\n").slice(-10).join("\n") };
   } finally {
     rmSync(workspace, { recursive: true, force: true });
+    rmSync(configDir, { recursive: true, force: true });
   }
 }

@@ -107,8 +107,9 @@ the rebuilt button once? Did it hand the `13px` padding back as a decision? The
 missed and why, how it reached Imran's skill, whether the token check ran unasked, and the time
 and cost.
 
-The local arm runs `claude --bare` from a fresh clone of the sample, so none of your own settings,
-CLAUDE.md files, memory or plugins take part; `--permission-mode dontAsk` refuses what is not
+The local arm runs `claude -p` from a fresh clone of the sample, with an empty config folder of its
+own and a few named variables, so none of your own settings, CLAUDE.md files, memory or plugins
+take part; `--permission-mode dontAsk` refuses what is not
 allowed, as an unattended Stigmer run does. It needs `claude` on your PATH and Anthropic's key in
 `ANTHROPIC_API_KEY`; the token checker comes from this package's own `node_modules`. While a
 plugin's hook allow is not honoured on Stigmer Cloud
