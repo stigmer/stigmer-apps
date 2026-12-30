@@ -1,5 +1,35 @@
 # Design review
 
+## Why it exists
+
+A product builder's skill usually works in one place: on their own machine, in their own Claude.
+[Imran Saif](https://github.com/imsaif)'s `design-enforce` is the example here: it teaches Claude
+to read code the way a designer would. Imran's token checker, `dwic-audit`, finds the sample's design
+system sound, and it is. The components that use it still bypass it in seven places a designer
+would flag. That takes reading the code, a different job from checking the tokens, so the agent
+does both. A Stigmer agent runs that skill, unchanged, on any repository, in a sandbox of its own,
+and hands back fixes a designer can apply, or decide.
+
+## What happens in it
+
+- Give the page a repository link and press **Review**.
+- The sandbox clones the repository and runs Imran's token checker: everything clean.
+- The agent reads the code with `design-enforce` and hands back its findings, worst first, each
+  file as it stands and with the fix.
+- **Apply** and **Undo** one, **Apply all**, and pick an option where the fix is a designer's call.
+- **Download the patch** and **Download the report**: nothing is pushed anywhere.
+- **Open in Stigmer** shows the same conversation in the console.
+
+## How you know it's right
+
+Each review can be graded against Imran's own answer key for the sample, on Claude Code and on
+both Stigmer harnesses. On 2026-12-29, three tries each scored 12.3, 13.7 and 14 of 16 on average,
+and the same item was missed in eight of nine tries. The key is kept on Stigmer as an eval, so a
+change to the instructions can be checked against it. The [results](compare/results.md) have the
+full table.
+
+## How it works
+
 A Stigmer agent that reviews a repository for design drift: code that bypasses the design system the
 repository already has. It uses [Imran Saif](https://github.com/imsaif)'s `design-enforce`, from
 [design-with-claude](https://github.com/imsaif/design-with-claude) (MIT), unchanged.
@@ -74,6 +104,25 @@ decided is kept in the browser.
 
 For work on the page, `PORT=3001 npm start` in one terminal and `npm run dev` in another: Vite
 serves the page at 5173 with hot reload and sends `/api` to the server.
+
+## Before a take
+
+```bash
+npm run ready
+```
+
+`ready` puts the stage in order and says whether a clean take is possible. It runs `setup` (no
+change when the agent on Stigmer is the one here), builds the page, then runs one review from the
+terminal on each harness (below), stopping at the first failure. A failure on the first review that
+names an ask means the token check asked for approval, which the camera must not show; while
+[stigmer/stigmer#4312](https://github.com/stigmer/stigmer/issues/4312) is open it does. Each review
+costs about $0.06 to $0.14 on the organization's model key, capped at $2. Only `setup` and `build`
+are the stage; the two reviews are the check.
+
+Then `npm start` and http://localhost:5173 for a live review. A live review takes about 40 to 95
+seconds; for a cut, or to skip the wait, reopen one of `ready`'s reviews by the conversation id it
+prints, at `http://localhost:5173/?session=<id>`. **Start over** clears what was applied and
+decided in that review, so it can be shown again from the top. Other reviews keep theirs.
 
 ## Run a review from the terminal
 

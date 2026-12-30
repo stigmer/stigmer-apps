@@ -13,6 +13,7 @@
     "start": "tsx server/main.ts",
     "setup": "tsx scripts/setup.ts",
     "review": "tsx scripts/review.ts",
+    "ready": "npm run setup && npm run build && npm run review -- --harness stigmer && npm run review -- --harness claude",
     "compare": "tsx scripts/compare.ts",
     "eval": "tsx scripts/eval.ts",
     "manifest": "tsx scripts/manifest.ts",
