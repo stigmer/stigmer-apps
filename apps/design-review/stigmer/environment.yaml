@@ -1,0 +1,19 @@
+# The sandbox the design reviewer works in: Imran Saif's token checker
+# installed before the first turn, at the version his design-enforce names, and
+# the network limited to GitHub, where the repositories under review live.
+# Packages under limited networking need the package registries switch
+# (stigmer.ai/docs/environments); his telemetry host stays unreachable, and the
+# agent runs the checker with --no-telemetry besides.
+apiVersion: agentic.stigmer.ai/v1
+kind: Environment
+metadata:
+  name: Design review
+  slug: design-review
+spec:
+  description: "dwic-audit installed; GitHub and the package registries only"
+  networking:
+    type: limited
+    allowed_hosts: [github.com, api.github.com]
+    allow_package_managers: true
+  packages:
+    npm: [dwic-audit@1.0.0-alpha.13]

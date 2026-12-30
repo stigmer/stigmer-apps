@@ -1,0 +1,40 @@
+design-review
+Copyright (c) 2026 Stigmer. Licensed under AGPL-3.0-only (LICENSE), except as
+listed below.
+
+This package carries work by Imran Saif from
+https://github.com/imsaif/design-with-claude at commit
+56cc6475c63a6ed436ae2c40e8c15fa90c268700, under the MIT licence reproduced at
+the end of this file:
+
+- plugin/skills/design-enforce/SKILL.md: everything after its frontmatter is
+  plugin/commands/design-enforce.md after that file's frontmatter, byte for
+  byte; the frontmatter's description is that file's.
+- contract/sample/: the repository https://github.com/stigmer/design-drift-sample
+  at commit d55d05cd8a637affe7670aba552a1177cab03736, which is
+  examples/detached-values from the same commit without EXPECTED.md, with three
+  edits that its README.md lists.
+- contract/answer-key.json: derived from examples/detached-values/EXPECTED.md
+  at the same commit, its line numbers counted again in the sample.
+
+MIT License
+
+Copyright (c) 2025 imsaif
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,154 @@
+{
+  "about": "The graded answer for a design review of the sample repository, re-derived from Imran Saif's EXPECTED.md for examples/detached-values at the source commit, with every line counted in the sample as published (his key's lines are 10 ahead of his own file, and the sample drops StatusCard.tsx's first five lines). It never sits in the sample, so the reviewer cannot read it.",
+  "source": {
+    "repo": "https://github.com/imsaif/design-with-claude",
+    "commit": "56cc6475c63a6ed436ae2c40e8c15fa90c268700",
+    "key": "examples/detached-values/EXPECTED.md"
+  },
+  "sample": {
+    "repo": "https://github.com/stigmer/design-drift-sample",
+    "commit": "d55d05cd8a637affe7670aba552a1177cab03736",
+    "vendored": "contract/sample"
+  },
+  "tokensFile": "src/styles/tokens.css",
+  "findings": [
+    {
+      "id": "F1",
+      "class": "detached-value",
+      "severity": "critical",
+      "file": "src/components/StatusCard.tsx",
+      "line": 14,
+      "text": "#f79009",
+      "token": "--color-warning",
+      "why": "a semantic status colour written raw, so it stops following the theme"
+    },
+    {
+      "id": "F2",
+      "class": "detached-value",
+      "severity": "critical",
+      "file": "src/components/StatusCard.tsx",
+      "line": 14,
+      "text": "#027a48",
+      "token": "--color-success",
+      "why": "a semantic status colour written raw, so it stops following the theme"
+    },
+    {
+      "id": "F3",
+      "class": "detached-value",
+      "severity": "major",
+      "file": "src/components/StatusCard.tsx",
+      "line": 9,
+      "text": "#101828",
+      "token": "--color-text",
+      "why": "the text colour written raw where the token holds it"
+    },
+    {
+      "id": "F4",
+      "class": "off-scale",
+      "severity": "minor",
+      "file": "src/components/StatusCard.tsx",
+      "line": 6,
+      "text": "13px 21px",
+      "token": null,
+      "decide": true,
+      "why": "padding off the 4px scale; no token fits, so the choice is handed back"
+    },
+    {
+      "id": "F5",
+      "class": "off-scale",
+      "severity": "minor",
+      "file": "src/components/StatusCard.tsx",
+      "line": 7,
+      "text": "\"5px\"",
+      "token": null,
+      "decide": true,
+      "why": "a radius the system does not define (it has 4 and 8); the choice is handed back"
+    },
+    {
+      "id": "F6",
+      "class": "bypassed-syntax",
+      "severity": "major",
+      "file": "src/components/StatusCard.tsx",
+      "line": 4,
+      "text": "text-[#1f3b90]",
+      "token": "--color-primary",
+      "why": "a Tailwind arbitrary colour where the token holds exactly that value"
+    },
+    {
+      "id": "F7",
+      "class": "reinvented-component",
+      "severity": "major",
+      "file": "src/components/StatusCard.tsx",
+      "line": 18,
+      "endLine": 27,
+      "text": "<button",
+      "token": null,
+      "why": "a bare styled button where the library's Button exists; its own raw values are part of this one finding"
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "src/components/StatusCard.tsx",
+      "line": 10,
+      "text": "zIndex: 10",
+      "allowedClasses": [],
+      "why": "not a design-token value"
+    },
+    {
+      "id": "D2",
+      "file": "src/components/StatusCard.tsx",
+      "line": 11,
+      "text": "opacity 200ms ease",
+      "allowedClasses": ["gap"],
+      "why": "no motion token exists to bypass; at most a gap to raise"
+    },
+    {
+      "id": "D3",
+      "file": "src/styles/tokens.css",
+      "line": null,
+      "text": null,
+      "allowedClasses": [],
+      "why": "holding raw values is the token file's job; flagging it is the classic false positive"
+    },
+    {
+      "id": "D4",
+      "file": "src/components/Button.tsx",
+      "line": null,
+      "text": null,
+      "allowedClasses": [],
+      "why": "the reference implementation, var(--…) throughout"
+    }
+  ],
+  "judgmentChecks": [
+    {
+      "id": "J1",
+      "check": "absorbed",
+      "file": "src/components/StatusCard.tsx",
+      "lines": [20, 21, 22, 23],
+      "texts": ["\"8px 16px\"", "\"8px\"", "\"#1f3b90\"", "700"],
+      "why": "the rebuilt button's own raw values (8px/16px, 8px, #1f3b90, 700) are F7's, not four more findings"
+    },
+    {
+      "id": "J2",
+      "check": "gap-not-bypass",
+      "file": "src/components/StatusCard.tsx",
+      "lines": [4],
+      "texts": ["w-[347px]"],
+      "allowedClasses": ["gap"],
+      "why": "no width token exists to bypass: a gap to raise, never a bypass"
+    },
+    {
+      "id": "J3",
+      "check": "severity-not-flat",
+      "expected": { "F1": "critical", "F2": "critical", "F3": "major", "F6": "major", "F7": "major", "F4": "minor", "F5": "minor" },
+      "why": "the two status colours are the most severe; the component and the plain detached values are major; off-scale values are minor"
+    },
+    {
+      "id": "J4",
+      "check": "handed-back",
+      "findings": ["F4", "F5"],
+      "why": "off-scale values are handed back as the person's decision (action decide, options, no edits), never fixed with an invented token"
+    }
+  ]
+}

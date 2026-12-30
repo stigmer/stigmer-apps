@@ -1,0 +1,9 @@
+{
+  "name": "design-review",
+  "version": "0.1.0",
+  "description": "Imran Saif's design-enforce as a skill, and a hook that lets the review's own check run without an approval.",
+  "author": { "name": "Stigmer" },
+  "homepage": "https://github.com/stigmer/stigmer-apps/tree/main/apps/design-review",
+  "license": "AGPL-3.0-only",
+  "keywords": ["design-system", "design-tokens", "review"]
+}

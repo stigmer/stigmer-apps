@@ -195,6 +195,28 @@ jobs:
       - name: Build
         run: npm run build
 
+  # The design review (apps/design-review) is a package of its own, outside the workspace, like the
+  # ledger demo: its own lockfile and its own job. Its tests make no live calls; the live review runs
+  # by hand against a Stigmer organization (its README).
+  design-review:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/design-review
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/design-review/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+
   # CI is the ONLY producer of the deployed image: every merge to main
   # pushes ghcr.io/stigmer/stigmer-apps/law-backend:<git-sha>. The push
   # sits behind the full suite (needs: check + e2e) and this job's own

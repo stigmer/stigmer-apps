@@ -9,6 +9,7 @@ follows the directory structure, one license per package:
 | `packages/identity/` | `@stigmer/identity` | [Apache-2.0](packages/identity/LICENSE) |
 | `apps/law/` | Stigmer Law | [AGPL-3.0-only](apps/law/LICENSE) |
 | `apps/ledger-demo/` | Acme Books, the integrator demo | [AGPL-3.0-only](apps/ledger-demo/LICENSE) |
+| `apps/design-review/` | Design review, an agent that reviews a repository for design drift | [AGPL-3.0-only](apps/design-review/LICENSE), with Imran Saif's MIT work listed in its [NOTICE](apps/design-review/NOTICE) |
 
 The split is a design decision (project DD-002, reaffirmed in DD-003):
 

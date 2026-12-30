@@ -1,0 +1,28 @@
+{
+  "name": "@design-review/app",
+  "private": true,
+  "type": "module",
+  "description": "A Stigmer agent that reviews a repository for design drift with Imran Saif's design-enforce, carried as a plugin skill, and hands back a structured review.",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "setup": "tsx scripts/setup.ts",
+    "review": "tsx scripts/review.ts",
+    "manifest": "tsx scripts/manifest.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "tsx": "^4.23.11",
+    "yaml": "^2.8.2",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@stigmer/cli": "0.4.4",
+    "@types/node": "^26.2.0",
+    "typescript": "^7.0.2",
+    "vitest": "^3.2.7"
+  }
+}
