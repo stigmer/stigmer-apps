@@ -1,11 +1,12 @@
 // review.ts: the one definition of the review an agent hands back.
 //
-// The agent writes `.stigmer/outputs/review.json` to this shape; the proof
-// script validates it, the page shows it (each finding's edits left and right),
-// and the comparison grades it against `answer-key.json`. The agent never sees
-// this file: its instructions carry the JSON Schema made from it
-// (`reviewJsonSchema`, written into `stigmer/design-reviewer.yaml` by
-// `npm run manifest`).
+// The agent hands it back as its turn's structured output: each review turn
+// sends `reviewWireSchema()` as the run's `structuredOutputSchema`, so the
+// platform holds the answer to the schema's shape, and the server then checks
+// it with `reviewSchema`, whose rules (lengths, patterns, which fields go with
+// which action, unique ids) the wire schema cannot carry. The proof script
+// validates it the same way, the page shows it (each finding's edits left and
+// right), and the comparison grades it against `answer-key.json`.
 //
 // Edits are exact-text replacements, the shape Claude Code's own Edit tool
 // takes, not unified diffs: a model writes exact old and new text reliably, an
@@ -103,7 +104,51 @@ export type Review = z.infer<typeof reviewSchema>;
 export type Finding = z.infer<typeof findingSchema>;
 export type Edit = z.infer<typeof editSchema>;
 
-/** The JSON Schema the agent's instructions carry, made from `reviewSchema`. */
-export function reviewJsonSchema(): string {
-  return JSON.stringify(z.toJSONSchema(reviewSchema, { io: "input", unrepresentable: "any" }), null, 2);
+/** The JSON Schema `reviewSchema` makes, every keyword included. */
+export function reviewJsonSchema(): Record<string, unknown> {
+  return z.toJSONSchema(reviewSchema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
+}
+
+/**
+ * The keywords a structured-output schema may carry. Claude's structured
+ * output takes no numerical constraints, no string constraints and no array
+ * constraint but `minItems` of 0 or 1, and needs `additionalProperties: false`
+ * on every object; the wire schema keeps only what both harnesses take.
+ */
+export const WIRE_KEYWORDS: ReadonlySet<string> = new Set([
+  "type",
+  "properties",
+  "required",
+  "additionalProperties",
+  "items",
+  "enum",
+  "anyOf",
+  "description",
+  "minItems",
+]);
+
+function toWire(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(toWire);
+  if (node === null || typeof node !== "object") return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "properties") {
+      out[key] = Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([name, schema]) => [name, toWire(schema)]));
+    } else if (!WIRE_KEYWORDS.has(key) || (key === "minItems" && typeof value === "number" && value > 1)) {
+      continue;
+    } else {
+      out[key] = toWire(value);
+    }
+  }
+  return out;
+}
+
+/**
+ * The schema each review turn sends as its `structuredOutputSchema`:
+ * `reviewJsonSchema()` with the keywords structured output does not take
+ * removed (`WIRE_KEYWORDS`). Nothing it drops goes unchecked: the returned
+ * output is parsed with `reviewSchema`.
+ */
+export function reviewWireSchema(): Record<string, unknown> {
+  return toWire(reviewJsonSchema()) as Record<string, unknown>;
 }

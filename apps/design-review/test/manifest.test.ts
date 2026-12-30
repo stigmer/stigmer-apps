@@ -1,11 +1,11 @@
-// manifest.test.ts: the committed Agent is what `npm run manifest` makes, its
-// instructions carry the contract's schema, and the Environment installs the
-// checker at the version the skill names.
+// manifest.test.ts: the committed Agent is what `npm run manifest` makes, it
+// asks for the review as structured output and has no tool to edit the
+// repository with, and the Environment installs the checker at the version
+// the skill names.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { reviewJsonSchema } from "../contract/review.js";
 import { AGENT_SLUG, ENVIRONMENT_SLUG, MAX_COST_USD, MODEL, manifestPath, PLUGIN_SLUG, renderAgentManifest } from "../scripts/manifest.js";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -29,8 +29,15 @@ describe("stigmer/design-reviewer.yaml", () => {
     expect(committed).toBe(renderAgentManifest());
   });
 
-  it("carries the contract's JSON Schema in its instructions", () => {
-    expect(agent.spec.instructions).toContain(reviewJsonSchema());
+  it("asks for the review as structured output, and carries no schema of its own", () => {
+    expect(agent.spec.instructions).toContain("structured output");
+    expect(agent.spec.instructions).not.toContain("review.json");
+    expect(agent.spec.instructions).not.toContain('"additionalProperties"');
+  });
+
+  it("has no tool to edit the repository with, and no section that applies findings", () => {
+    expect(agent.spec.tools).toEqual(["Read", "Grep", "Glob", "Bash", "Write"]);
+    expect(agent.spec.instructions).not.toMatch(/apply all|## Applying/i);
   });
 
   it("names the exact check the plugin's hook allows", () => {
