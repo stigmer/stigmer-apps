@@ -34,7 +34,7 @@ beforeEach(async () => {
   calls = [];
   script = [
     { type: "step", id: "c1", text: "Ran the token check", state: "completed" },
-    { type: "ask", toolUseId: "c2", text: "Wants to run a command", message: "Run it?", preview: "ls" },
+    { type: "ask", command: "ls", toolUseId: "c2", text: "Wants to run a command", message: "Run it?", preview: "ls" },
     ended({ structuredOutput: sampleReview() as unknown as JsonObject }),
   ];
   const deps: ApiDeps = {
@@ -153,7 +153,7 @@ describe("GET /api/reviews/:sessionId/events", () => {
     const sent = await frames("/api/reviews/ses_1/events");
     expect(sent.map((f) => f.event)).toEqual(["step", "ask", "review"]);
     expect(sent[0]?.data).toEqual({ id: "c1", text: "Ran the token check", state: "completed" });
-    expect(sent[1]?.data).toMatchObject({ toolUseId: "c2", message: "Run it?" });
+    expect(sent[1]?.data).toEqual({ toolUseId: "c2", text: "Wants to run a command", message: "Run it?", preview: "ls" });
     expect(sent[2]?.data).toEqual({
       ok: true,
       anchored: sampleAnchored(),

@@ -1,9 +1,9 @@
 // review.ts: `npm run review -- --harness stigmer|claude` runs the design
 // reviewer once on the sample repository, on one harness, and proves what it did.
 //
-// It takes the page's own path (`server/reviews.ts`): one run through the SDK
-// whose structured-output schema is the review's wire schema, followed by
-// folding the conversation's log. The CLI has no way to ask for structured
+// It takes the page's own path (`server/reviews.ts`, through
+// `runStigmerReview`): one run through the SDK whose structured-output schema
+// is the review's wire schema, followed by folding the conversation's log. The CLI has no way to ask for structured
 // output, so the script no longer runs it. The sample is pinned by the answer
 // key (repository and commit); the model is passed on every run, because a
 // conversation on the other harness drops the Agent's model and keeps only its
@@ -16,23 +16,15 @@
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import type { Turn } from "@stigmer/client";
 import { createNodeClient } from "@stigmer/client/node";
 import { loadAnswerKey } from "../contract/answer-key.js";
 import { loadConfig } from "../server/config.js";
 import { parseRepoUrl } from "../server/github.js";
-import {
-  followReview,
-  HARNESSES,
-  reviewOutcome,
-  reviewUsage,
-  startReview,
-  type ReviewClient,
-  type ReviewResult,
-} from "../server/reviews.js";
+import { HARNESSES, type ReviewClient } from "../server/reviews.js";
 import { MODEL } from "./manifest.js";
 import { proofFailures, summarizeTurn } from "./proof.js";
 import { appDir, requireEnv } from "./stigmer-cli.js";
+import { runStigmerReview } from "./stigmer-review.js";
 
 const UNATTENDED = "Nobody is here to answer: this review runs unattended.";
 
@@ -52,31 +44,12 @@ const outDir = `${appDir}out/${harness}`;
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-const started = Date.now();
-const { sessionId, runId } = await startReview(client, config.org, repo, harness);
-console.error(`Session: ${sessionId} (run ${runId}, ${harness} harness, ${MODEL})`);
+const { sessionId, runId, durationMs, steps, result: ended, turn, usage } = await runStigmerReview(client, config.org, repo, harness, {
+  onStarted: (ids) => console.error(`Session: ${ids.sessionId} (run ${ids.runId}, ${harness} harness, ${MODEL})`),
+  onLine: (line) => console.error(`  ${line}`),
+  onAsk: () => ({ result: "deny", message: UNATTENDED }),
+});
 
-const steps: string[] = [];
-let ended: ReviewResult | undefined;
-let turn: Turn | undefined;
-for await (const event of followReview(client, sessionId, runId)) {
-  if (event.type === "step") {
-    if (event.state !== "running") {
-      steps.push(`${event.state}: ${event.text}`);
-      console.error(`  ${event.text}${event.state === "completed" ? "" : ` (${event.state})`}`);
-    }
-  } else if (event.type === "ask") {
-    console.error(`  asked: ${event.text}; denied, as an unattended run's ask is`);
-    await client.session.confirmToolUse({ sessionId, toolUseId: event.toolUseId, result: "deny", denyMessage: UNATTENDED });
-  } else {
-    ended = reviewOutcome(event.outcome);
-    turn = event.outcome.turn;
-  }
-}
-const durationMs = Date.now() - started;
-if (ended === undefined || turn === undefined) throw new Error("the follow ended before the turn did");
-
-const usage = await reviewUsage(client, runId);
 const summary = summarizeTurn(turn);
 const failures = proofFailures(summary, ended.ok ? null : ended.problem, usage.writeBacks);
 if (ended.ok) writeFileSync(`${outDir}/review.json`, JSON.stringify(ended.review, null, 2) + "\n");

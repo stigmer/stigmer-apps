@@ -99,10 +99,15 @@ export function stepText(tool: ToolUse): string {
   return text.replace(/a command$/, "the token check");
 }
 
-/** What a followed review shows, in order. */
+/**
+ * What a followed review shows, in order. An ask also carries the asked
+ * shell call's command, for a script that answers in the hook's place (the
+ * comparison, while stigmer/stigmer#4312 is open); the page's stream copies
+ * only the frame's own fields (`server/api.ts`).
+ */
 export type ReviewEvent =
   | { readonly type: "step"; readonly id: string; readonly text: string; readonly state: ToolUse["state"] }
-  | ({ readonly type: "ask" } & AskFrame)
+  | ({ readonly type: "ask"; readonly command: string | undefined } & AskFrame)
   | { readonly type: "ended"; readonly outcome: TurnOutcome };
 
 /**
@@ -139,8 +144,10 @@ export async function* followReview(
       for (const ask of turn.asks) {
         if (asked.has(ask.id) || !fold.status.waitingOn.includes(ask.id)) continue;
         asked.add(ask.id);
+        const command = ask.input.command;
         yield {
           type: "ask",
+          command: SHELL_TOOLS.has(ask.name) && typeof command === "string" ? command : undefined,
           toolUseId: ask.id,
           text: stepText(ask),
           message: ask.ask?.message ?? "",
@@ -176,8 +183,17 @@ export function reviewOutcome(outcome: TurnOutcome): ReviewResult {
     const why = outcome.error !== "" ? `: ${outcome.error}` : outcome.stopCause !== "" ? ` (${outcome.stopCause})` : "";
     return { ok: false, problem: `the review did not complete: it ${outcome.phase === "cancelled" ? "was stopped" : outcome.phase}${why}` };
   }
-  if (outcome.structuredOutput === undefined) return { ok: false, problem: "the review handed back no structured output" };
-  const parsed = reviewSchema.safeParse(outcome.structuredOutput);
+  return reviewFromOutput(outcome.structuredOutput);
+}
+
+/**
+ * A turn's structured output checked against the whole contract: Stigmer's
+ * (`reviewOutcome`) and Claude Code's (`structured_output` on its result,
+ * the comparison's local arm) alike.
+ */
+export function reviewFromOutput(output: unknown): ReviewResult {
+  if (output === undefined || output === null) return { ok: false, problem: "the review handed back no structured output" };
+  const parsed = reviewSchema.safeParse(output);
   if (!parsed.success) {
     return {
       ok: false,

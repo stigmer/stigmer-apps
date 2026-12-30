@@ -35,7 +35,8 @@ Its own package, outside the workspace, like `apps/ledger-demo`: its own lockfil
 | `review/` | The page's rules, shared by the page, the server and the tests: applying findings from their exact edits (`apply.ts`), before and after side by side (`sides.ts`), the patch (`patch.ts`) and the report (`report.ts`). |
 | `server/` | One Node process on the loopback interface: the built page and its `/api` (`api.ts`), which starts a review through the SDK, streams its steps, and hands back the review with the files it cites, read from GitHub at the reviewed commit. It holds the organization's key; the page never sees it. |
 | `web/` | The page: React through Vite, black and white. |
-| `scripts/` | `setup`, `review` and `manifest`. |
+| `compare/` | The comparison: the grader that marks a review against the answer key (`grade.ts`), how a try made its review (`conduct.ts`), the local arm (`claude-code.ts`), the results page (`table.ts`, written to `results.md`), and the key as a Stigmer eval (`eval-folder.ts`). |
+| `scripts/` | `setup`, `review`, `compare`, `eval` and `manifest`. |
 
 The sample under review is [stigmer/design-drift-sample](https://github.com/stigmer/design-drift-sample):
 Imran's `examples/detached-values` fixture, without its answer key and without the three passages
@@ -87,6 +88,49 @@ conversation on the other harness drops the Agent's model. Each run keeps the re
 and its usage under `out/<harness>/`, and prints the findings. Nobody answers an ask here, so an
 ask is denied at once. The run fails unless its structured output matches the contract, the check
 ran without an ask, nothing asked or was denied, and the repository was not changed.
+
+## Compare three setups
+
+```bash
+export ANTHROPIC_API_KEY=...   # the organization's own Anthropic key; never written down
+npm run compare                # 3 tries on each setup, then compare/results.md
+npm run compare -- --arm claude-code --tries 1
+npm run compare -- --table     # the page again, from the tries on disk
+```
+
+The same review of the sample runs on three setups: Claude Code on this machine, and Stigmer on
+each of its two harnesses. Every setup gets the same plugin, instructions, message, answer shape,
+model and $2 cap. Each review is then marked against the answer key, check by check: did it find
+the raw `#f79009` that should be `--color-warning`? Did it leave `zIndex: 10` alone? Did it count
+the rebuilt button once? Did it hand the `13px` padding back as a decision? The
+[results](compare/results.md) give each setup's score out of the key's sixteen checks, what it
+missed and why, how it reached Imran's skill, whether the token check ran unasked, and the time
+and cost.
+
+The local arm runs `claude -p` from a fresh clone of the sample, with an empty config folder of its
+own and a few named variables, so none of your own settings, CLAUDE.md files, memory or plugins
+take part; `--permission-mode dontAsk` refuses what is not
+allowed, as an unattended Stigmer run does. It needs `claude` on your PATH and Anthropic's key in
+`ANTHROPIC_API_KEY`; the token checker comes from this package's own `node_modules`. While a
+plugin's hook allow is not honoured on Stigmer Cloud
+([stigmer/stigmer#4312](https://github.com/stigmer/stigmer/issues/4312)), the Stigmer arms' script
+allows exactly the call the hook allows, denies anything else, and the results say so. Every try
+is kept under `out/compare/<setup>/<n>/`.
+
+## The answer key as a Stigmer eval
+
+```bash
+npm run eval -- --push --dry-run   # build out/eval and check it
+npm run eval -- --push             # store it as the Eval design-review-sample
+npm run eval -- --runs 3 --max-cost-usd 15
+```
+
+The key also lives on Stigmer as an eval, so anyone who can edit the Agent reruns it on both
+harnesses whenever the instructions change. Its case copies the sample into the try's workspace
+and asks the agent for the review as `.stigmer/outputs/review.json`, since an eval case cannot ask
+for structured output. A judge reads that file once per check of the key; three exact checks grade
+how it was made: Imran's skill used, the token check run once, no other command.
+The folder is built from the key and the sample at every push, never committed.
 
 ## Develop
 
